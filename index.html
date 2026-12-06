@@ -290,6 +290,7 @@ button{cursor:pointer}
       <span class="saved-msg" id="savedMsg">✓ Gespeichert</span>
     </div>
 
+    <div id="browserWarn"></div>
     <div id="coachBox"></div>
     <div id="planHint"></div>
     <div class="tiles" id="tiles"></div>
@@ -816,7 +817,7 @@ $('toastUndo').onclick=()=>{ if(undoFn) undoFn(); undoFn=null; $('toast').classL
 let view='heute';
 function render(){
   $('todayDate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-  if(view==='heute'){ renderCoach(); renderPlanHint(); renderTiles(); renderTodayEvents(); }
+  if(view==='heute'){ renderBrowserWarn(); renderCoach(); renderPlanHint(); renderTiles(); renderTodayEvents(); }
   if(view==='planer') renderPlaner();
   if(view==='termine') renderTermine();
   if(view==='erledigt') renderDone();
@@ -835,6 +836,18 @@ function route(){ const h=(location.hash||'').slice(1)||new URLSearchParams(loca
 window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ load(); render(); if(view==='heute') input.focus(); } });
 setInterval(()=>{ if(!document.hidden&&view==='heute'&&!$('sheet').classList.contains('show')) { renderCoach(); renderTodayEvents(); } },60000);
+
+/* ================= Warnung: im Browser statt als App geöffnet ================= */
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function renderBrowserWarn(){
+  if(standalone){ $('browserWarn').innerHTML=''; return; }
+  const n=state.items.length;
+  $('browserWarn').innerHTML=`<div class="coach glass" style="background:linear-gradient(160deg,rgba(255,236,200,.92),rgba(255,248,230,.6))"><div class="h" style="color:#8A5A12">⚠︎ Du bist im Browser, nicht in der App</div>
+    <div class="msg">Kopffrei ist gerade im Browser geöffnet (z.&nbsp;B. über einen Link). Die App auf deinem Home-Bildschirm hat einen <b>eigenen, getrennten Speicher</b> – was du hier einträgst, siehst du dort nicht.${n?` Hier liegen gerade <b>${n===1?"1 Eintrag":n+" Einträge"}</b>.`:''}</div>
+    <div class="small">${n?'Tippe auf „Backup sichern“, speichere die Datei in „Dateien“ und lade sie dann in der App über Mehr → Backup laden.':'Öffne Kopffrei am besten immer über das Icon auf dem Home-Bildschirm.'}</div>
+    ${n?'<div class="btns"><button class="btn cta" id="warnExport">Backup sichern</button></div>':''}</div>`;
+  if(n) $('warnExport').onclick=exportData;
+}
 
 /* ================= Start ================= */
 load(); updateCapture(); route(); input.focus();
